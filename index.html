@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>実家 管理チェック</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif; background: #f5f5f3; color: #1a1a1a; }
+.app { max-width: 480px; margin: 0 auto; padding: 12px; }
+.header { padding: 16px 0 8px; border-bottom: 1px solid #e0e0d8; margin-bottom: 12px; }
+.header h1 { font-size: 20px; font-weight: 500; color: #1a1a1a; }
+.header .sub { font-size: 13px; color: #888; margin-top: 4px; }
+.progress-bar { height: 4px; background: #e0e0d8; border-radius: 2px; margin: 12px 0 4px; }
+.progress-fill { height: 100%; background: #1D9E75; border-radius: 2px; transition: width 0.3s; }
+.progress-label { font-size: 12px; color: #888; margin-bottom: 16px; }
+.section { margin-bottom: 16px; }
+.section-title { font-size: 13px; font-weight: 500; color: #888; padding: 6px 0 8px; border-bottom: 1px solid #e0e0d8; margin-bottom: 8px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #e0e0d8; border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: background 0.15s; user-select: none; -webkit-tap-highlight-color: transparent; }
+.item:active { background: #f5f5f3; }
+.item.checked { background: #E1F5EE; border-color: #5DCAA5; }
+.item.checked .item-text { color: #0F6E56; text-decoration: line-through; text-decoration-color: #9FE1CB; }
+.checkbox { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #ccc; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.item.checked .checkbox { background: #1D9E75; border-color: #1D9E75; }
+.check-icon { display: none; width: 12px; height: 10px; }
+.item.checked .check-icon { display: block; }
+.item-text { font-size: 15px; color: #1a1a1a; flex: 1; }
+.item-note { font-size: 12px; color: #888; margin-top: 2px; }
+.actions { display: flex; gap: 8px; margin-top: 20px; }
+.btn { flex: 1; padding: 13px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #1a1a1a; font-size: 14px; cursor: pointer; transition: background 0.15s; -webkit-tap-highlight-color: transparent; }
+.btn:active { background: #f5f5f3; }
+.btn.primary { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 500; }
+.btn.primary:active { background: #0F6E56; }
+.btn.primary:disabled { background: #ccc; border-color: #ccc; color: #fff; cursor: default; }
+.complete-banner { display: none; background: #E1F5EE; border: 1px solid #5DCAA5; border-radius: 12px; padding: 16px; margin-top: 16px; text-align: center; }
+.complete-banner .icon { font-size: 28px; margin-bottom: 8px; }
+.complete-banner .c-title { font-size: 16px; font-weight: 500; color: #0F6E56; }
+.complete-banner .c-time { font-size: 13px; color: #1D9E75; margin-top: 4px; }
+.history { margin-top: 20px; border-top: 1px solid #e0e0d8; padding-top: 16px; }
+.history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.history-title { font-size: 13px; font-weight: 500; color: #888; }
+.clear-btn { font-size: 12px; color: #bbb; background: none; border: none; cursor: pointer; padding: 0; }
+.history-item { font-size: 13px; color: #888; padding: 7px 0; border-bottom: 1px solid #e0e0d8; display: flex; justify-content: space-between; align-items: center; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #E1F5EE; color: #0F6E56; }
+.badge.partial { background: #f0f0ec; color: #888; }
+.empty-history { font-size: 13px; color: #bbb; }
+.storage-note { font-size: 11px; color: #bbb; margin-top: 10px; text-align: center; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1a1a18; color: #e8e8e0; }
+  .header h1 { color: #e8e8e0; }
+  .header .sub, .progress-label, .section-title, .history-title, .history-item { color: #888; }
+  .header { border-bottom-color: #333; }
+  .progress-bar { background: #333; }
+  .section-title { border-bottom-color: #333; }
+  .item { background: #252522; border-color: #333; }
+  .item:active { background: #2e2e2a; }
+  .item.checked { background: #0a2e22; border-color: #1D9E75; }
+  .item-text { color: #e8e8e0; }
+  .item-note { color: #888; }
+  .checkbox { border-color: #555; }
+  .btn { background: #252522; border-color: #444; color: #e8e8e0; }
+  .btn:active { background: #2e2e2a; }
+  .history { border-top-color: #333; }
+  .history-item { border-bottom-color: #333; }
+  .empty-history, .storage-note, .clear-btn { color: #555; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>実家 管理チェック</h1>
+    <div class="sub" id="date-label"></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="progress-label" id="prog-label">0 / 10 完了</div>
+
+  <div class="section">
+    <div class="section-title">電気・照明</div>
+    <div class="item" data-id="4" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">各部屋の照明OFF</div><div class="item-note">リビング・和室・寝室・廊下・トイレ・浴室等</div></div>
+    </div>
+    <div class="item" data-id="5" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">不要な家電のコンセント</div><div class="item-note">テレビ等</div></div>
+    </div>
+    <div class="item" data-id="6" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">エアコン</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">水道</div>
+    <div class="item" data-id="7" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">水道の元栓</div></div>
+    </div>
+    <div class="item" data-id="8" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">浴室・洗面・キッチンの蛇口</div></div>
+    </div>
+    <div class="item" data-id="10" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">トイレの手洗い等</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">換気</div>
+    <div class="item" data-id="9" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">トイレ・浴室 換気扇</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">戸締り</div>
+    <div class="item" data-id="1" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">玄関ドア</div></div>
+    </div>
+    <div class="item" data-id="2" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">窓・サッシ</div></div>
+    </div>
+    <div class="item" data-id="3" onclick="toggle(this)">
+      <div class="checkbox"><svg class="check-icon" viewBox="0 0 12 10"><polyline points="1,5 4.5,9 11,1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="item-text">ベランダ窓</div></div>
+    </div>
+  </div>
+
+  <div class="complete-banner" id="banner">
+    <div class="icon">✅</div>
+    <div class="c-title">全項目チェック完了！</div>
+    <div class="c-time" id="banner-time"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" onclick="resetAll()">リセット</button>
+    <button class="btn primary" id="save-btn" onclick="saveHistory()" disabled>完了を記録</button>
+  </div>
+
+  <div class="history">
+    <div class="history-header">
+      <div class="history-title">記録履歴</div>
+      <button class="clear-btn" onclick="clearHistory()">履歴を削除</button>
+    </div>
+    <div id="history-list"><div class="empty-history">まだ記録がありません</div></div>
+    <div class="storage-note">※ 記録はこのデバイスのブラウザに保存されます</div>
+  </div>
+</div>
+
+<script>
+const TOTAL = 10;
+const STORAGE_KEY = 'jikka_checklist_history';
+const checked = new Set();
+let history = [];
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function nowStr(){
+  const d = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+days[d.getDay()]+'） '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+
+document.getElementById('date-label').textContent = (()=>{
+  const d = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+days[d.getDay()]+'）';
+})();
+
+function loadHistory(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) history = JSON.parse(raw);
+  } catch(e){ history = []; }
+  renderHistory();
+}
+
+function persistHistory(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0,30))); } catch(e){}
+}
+
+function renderHistory(){
+  const list = document.getElementById('history-list');
+  if(history.length === 0){
+    list.innerHTML = '<div class="empty-history">まだ記録がありません</div>';
+    return;
+  }
+  list.innerHTML = history.slice(0,10).map(h =>
+    '<div class="history-item"><span>'+h.time+'</span><span class="badge'+(h.all?'':' partial')+'">'+(h.all?'全完了':h.count+'/'+TOTAL)+'</span></div>'
+  ).join('');
+}
+
+function updateProgress(){
+  const n = checked.size;
+  document.getElementById('prog').style.width = Math.round(n/TOTAL*100)+'%';
+  document.getElementById('prog-label').textContent = n+' / '+TOTAL+' 完了';
+  const banner = document.getElementById('banner');
+  const saveBtn = document.getElementById('save-btn');
+  if(n === TOTAL){
+    banner.style.display = 'block';
+    document.getElementById('banner-time').textContent = nowStr();
+    saveBtn.disabled = false;
+  } else {
+    banner.style.display = 'none';
+    saveBtn.disabled = n === 0;
+  }
+}
+
+function toggle(el){
+  const id = el.dataset.id;
+  if(checked.has(id)){ checked.delete(id); el.classList.remove('checked'); }
+  else { checked.add(id); el.classList.add('checked'); }
+  updateProgress();
+}
+
+function resetAll(){
+  checked.clear();
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('checked'));
+  updateProgress();
+}
+
+function saveHistory(){
+  const n = checked.size;
+  if(n === 0) return;
+  history.unshift({ time: nowStr(), count: n, all: n === TOTAL });
+  persistHistory();
+  renderHistory();
+  resetAll();
+}
+
+function clearHistory(){
+  if(!confirm('履歴をすべて削除しますか？')) return;
+  history = [];
+  persistHistory();
+  renderHistory();
+}
+
+loadHistory();
+updateProgress();
+</script>
+</body>
+</html>
